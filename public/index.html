@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RouteLog — Field Visit Tracker</title>
+  <style>
+    :root {
+      --blue: #2563eb; --blue-light: #dbeafe;
+      --green: #16a34a; --red: #dc2626;
+      --gray-50: #f9fafb; --gray-100: #f3f4f6; --gray-200: #e5e7eb;
+      --gray-600: #4b5563; --gray-900: #111827;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+           background: var(--gray-50); color: var(--gray-900); }
+    header { background: var(--blue); color: white; padding: 16px 24px;
+             display: flex; justify-content: space-between; align-items: center; }
+    header h1 { font-size: 1.4rem; font-weight: 700; }
+    header span { font-size: 0.85rem; opacity: 0.8; }
+    .container { max-width: 900px; margin: 0 auto; padding: 24px 16px; }
+    .card { background: white; border-radius: 10px; border: 1px solid var(--gray-200);
+            padding: 20px; margin-bottom: 20px; }
+    .card h2 { font-size: 1rem; font-weight: 600; margin-bottom: 16px; color: var(--blue); }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+    .form-row.single { grid-template-columns: 1fr; }
+    label { font-size: 0.8rem; font-weight: 500; color: var(--gray-600); display: block; margin-bottom: 4px; }
+    input, select, textarea {
+      width: 100%; padding: 8px 10px; border: 1px solid var(--gray-200);
+      border-radius: 6px; font-size: 0.9rem; outline: none;
+    }
+    input:focus, select:focus, textarea:focus { border-color: var(--blue); }
+    textarea { resize: vertical; min-height: 60px; }
+    .btn { padding: 10px 20px; border-radius: 6px; border: none;
+           font-size: 0.9rem; font-weight: 600; cursor: pointer; }
+    .btn-primary { background: var(--blue); color: white; }
+    .btn-primary:hover { background: #1d4ed8; }
+    .btn-sm { padding: 4px 10px; font-size: 0.78rem; }
+    .btn-danger { background: #fee2e2; color: var(--red); }
+    .outcome-badge {
+      display: inline-block; padding: 2px 8px; border-radius: 12px;
+      font-size: 0.75rem; font-weight: 600;
+    }
+    .outcome-meeting { background: #dbeafe; color: #1d4ed8; }
+    .outcome-demo { background: #d1fae5; color: #065f46; }
+    .outcome-closed { background: #bbf7d0; color: #14532d; }
+    .outcome-voicemail { background: #fef3c7; color: #92400e; }
+    .outcome-no_answer { background: #f3f4f6; color: #374151; }
+    .outcome-follow_up { background: #ede9fe; color: #5b21b6; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+    th { text-align: left; padding: 8px 10px; border-bottom: 2px solid var(--gray-200);
+         color: var(--gray-600); font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.05em; }
+    td { padding: 10px; border-bottom: 1px solid var(--gray-100); vertical-align: top; }
+    tr:last-child td { border-bottom: none; }
+    .stats-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 20px; }
+    .stat-box { background: white; border: 1px solid var(--gray-200); border-radius: 8px;
+                padding: 16px; text-align: center; }
+    .stat-box .num { font-size: 2rem; font-weight: 700; color: var(--blue); }
+    .stat-box .lbl { font-size: 0.78rem; color: var(--gray-600); margin-top: 2px; }
+    .empty { text-align: center; padding: 30px; color: var(--gray-600); font-size: 0.9rem; }
+    #toast { position: fixed; bottom: 24px; right: 24px; background: var(--green);
+             color: white; padding: 10px 20px; border-radius: 8px; font-size: 0.9rem;
+             display: none; z-index: 999; }
+  </style>
+</head>
+<body>
+<header>
+  <h1>📍 RouteLog</h1>
+  <span>Field Visit Tracker</span>
+</header>
+<div class="container">
+  <!-- Stats -->
+  <div class="stats-row" id="stats">
+    <div class="stat-box"><div class="num" id="stat-week">—</div><div class="lbl">Visits This Week</div></div>
+    <div class="stat-box"><div class="num" id="stat-demos">—</div><div class="lbl">Demos / Closes</div></div>
+    <div class="stat-box"><div class="num" id="stat-followups">—</div><div class="lbl">Follow-ups Due</div></div>
+  </div>
+
+  <!-- Log a Visit -->
+  <div class="card">
+    <h2>+ Log a Visit</h2>
+    <div class="form-row">
+      <div>
+        <label>Account Name *</label>
+        <input id="f-account" type="text" placeholder="Acme Corp" />
+      </div>
+      <div>
+        <label>Contact Name</label>
+        <input id="f-contact" type="text" placeholder="Jane Smith" />
+      </div>
+    </div>
+    <div class="form-row">
+      <div>
+        <label>Visit Date *</label>
+        <input id="f-date" type="date" />
+      </div>
+      <div>
+        <label>Outcome</label>
+        <select id="f-outcome">
+          <option value="meeting">Meeting</option>
+          <option value="demo">Demo</option>
+          <option value="closed">Closed</option>
+          <option value="follow_up">Follow-up Needed</option>
+          <option value="voicemail">Voicemail</option>
+          <option value="no_answer">No Answer</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-row single">
+      <div>
+        <label>Notes</label>
+        <textarea id="f-notes" placeholder="What happened? Any context for next visit..."></textarea>
+      </div>
+    </div>
+    <div class="form-row">
+      <div>
+        <label>Next Action</label>
+        <input id="f-next-action" type="text" placeholder="Send proposal" />
+      </div>
+      <div>
+        <label>Next Action Date</label>
+        <input id="f-next-date" type="date" />
+      </div>
+    </div>
+    <button class="btn btn-primary" onclick="logVisit()">Log Visit</button>
+  </div>
+
+  <!-- Recent Visits -->
+  <div class="card">
+    <h2>Recent Visits</h2>
+    <div id="visits-table">
+      <div class="empty">Loading...</div>
+    </div>
+  </div>
+</div>
+<div id="toast">✓ Saved!</div>
+
+<script>
+const API = '';
+const today = new Date().toISOString().slice(0,10);
+document.getElementById('f-date').value = today;
+
+async function loadVisits() {
+  const res = await fetch(`${API}/api/visits`);
+  const visits = await res.json();
+  const container = document.getElementById('visits-table');
+  if (!visits.length) { container.innerHTML = '<div class="empty">No visits yet — log your first one above.</div>'; return; }
+  container.innerHTML = `<table>
+    <thead><tr>
+      <th>Date</th><th>Account</th><th>Contact</th><th>Outcome</th><th>Notes</th><th>Next Action</th><th></th>
+    </tr></thead>
+    <tbody>
+      ${visits.map(v => `<tr>
+        <td>${v.visit_date}</td>
+        <td><strong>${v.account_name}</strong></td>
+        <td>${v.contact_name || '—'}</td>
+        <td><span class="outcome-badge outcome-${v.outcome}">${v.outcome.replace('_',' ')}</span></td>
+        <td style="max-width:200px;color:#4b5563">${v.notes || '—'}</td>
+        <td style="color:#6d28d9">${v.next_action ? `${v.next_action}${v.next_action_date ? ' ('+v.next_action_date+')' : ''}` : '—'}</td>
+        <td><button class="btn btn-sm btn-danger" onclick="deleteVisit('${v.id}')">✕</button></td>
+      </tr>`).join('')}
+    </tbody>
+  </table>`;
+}
+
+async function loadWeekStats() {
+  const res = await fetch(`${API}/api/summary/week`);
+  const data = await res.json();
+  document.getElementById('stat-week').textContent = data.total_visits;
+  document.getElementById('stat-demos').textContent = (data.by_outcome.demo||0) + (data.by_outcome.closed||0);
+  document.getElementById('stat-followups').textContent = data.follow_ups_due.length;
+}
+
+async function logVisit() {
+  const account_name = document.getElementById('f-account').value.trim();
+  const visit_date = document.getElementById('f-date').value;
+  if (!account_name || !visit_date) { alert('Account and date are required'); return; }
+  await fetch(`${API}/api/visits`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      account_name,
+      contact_name: document.getElementById('f-contact').value.trim() || null,
+      visit_date,
+      outcome: document.getElementById('f-outcome').value,
+      notes: document.getElementById('f-notes').value.trim() || null,
+      next_action: document.getElementById('f-next-action').value.trim() || null,
+      next_action_date: document.getElementById('f-next-date').value || null,
+    })
+  });
+  // Reset form
+  ['f-account','f-contact','f-notes','f-next-action','f-next-date'].forEach(id => document.getElementById(id).value='');
+  document.getElementById('f-date').value = today;
+  document.getElementById('f-outcome').value = 'meeting';
+  showToast();
+  loadVisits(); loadWeekStats();
+}
+
+async function deleteVisit(id) {
+  if (!confirm('Delete this visit?')) return;
+  await fetch(`${API}/api/visits/${id}`, { method: 'DELETE' });
+  loadVisits(); loadWeekStats();
+}
+
+function showToast() {
+  const t = document.getElementById('toast');
+  t.style.display='block';
+  setTimeout(() => t.style.display='none', 2000);
+}
+
+loadVisits();
+loadWeekStats();
+</script>
+</body>
+</html>
